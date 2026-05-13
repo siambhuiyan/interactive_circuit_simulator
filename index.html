@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Circuit Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       BASE STYLES — shared across ALL modules
+       Do NOT edit unless changing the global design system.
+  ═══════════════════════════════════════════════════════════════ -->
+  <style id="base-styles">
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #06080f;
+      --surface:   #0d1117;
+      --surface2:  #131923;
+      --border:    rgba(255,255,255,0.08);
+      --border2:   rgba(255,255,255,0.14);
+      --text:      #f0f4ff;
+      --text2:     #8892a4;
+      --text3:     #4a5568;
+      --blue:      #4f8ef7;
+      --blue-dim:  rgba(79,142,247,0.15);
+      --blue-glow: rgba(79,142,247,0.35);
+      --green:     #34d399;
+      --green-dim: rgba(52,211,153,0.12);
+      --amber:     #f59e0b;
+      --amber-dim: rgba(245,158,11,0.12);
+      --red:       #f87171;
+      --red-dim:   rgba(248,113,113,0.12);
+      --purple:    #a78bfa;
+      --purple-dim:rgba(167,139,250,0.12);
+      --cyan:      #22d3ee;
+      --cyan-dim:  rgba(34,211,238,0.12);
+      --radius:    16px;
+      --radius-sm: 10px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; left: 50%;
+      transform: translateX(-50%);
+      width: 900px; height: 600px;
+      background: radial-gradient(ellipse at center, rgba(79,142,247,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative; z-index: 10;
+      text-align: center;
+      padding: 3rem 1.5rem 1.5rem;
+    }
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--blue-dim);
+      border: 1px solid rgba(79,142,247,0.3);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 11px; font-weight: 500;
+      color: var(--blue);
+      letter-spacing: 0.06em; text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 400; line-height: 1.1;
+      letter-spacing: -0.02em; color: var(--text);
+    }
+    h1 em { font-style: italic; color: var(--blue); }
+    .subtitle {
+      margin-top: 0.6rem;
+      font-size: 0.95rem; color: var(--text2); font-weight: 300;
+      max-width: 480px; margin-inline: auto; line-height: 1.6;
+    }
+
+    /* ── TAB NAV ── */
+    .tab-nav-wrap {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(6,8,15,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.25rem;
+    }
+    .tab-nav {
+      max-width: 1160px; margin: 0 auto;
+      display: flex; gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab-nav::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      display: flex; align-items: center; gap: 7px;
+      padding: 0.85rem 1.1rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem; font-weight: 500;
+      color: var(--text2);
+      background: none; border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn .tab-icon { font-size: 14px; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+    }
+
+    /* ── MAIN ── */
+    main {
+      position: relative; z-index: 10;
+      max-width: 1160px; margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+
+    /* ── MODULE PANEL ── */
+    .module-panel { display: none; flex-direction: column; gap: 1.25rem; }
+    .module-panel.active { display: flex; }
+
+    /* ── SHARED CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .card-body { padding: 1.75rem; }
+    .card-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.2rem; font-weight: 400;
+      color: var(--text); margin-bottom: 0.4rem;
+    }
+    .card-desc {
+      font-size: 0.82rem; color: var(--text2); line-height: 1.6;
+      margin-bottom: 1.25rem;
+    }
+
+    /* ── TWO-COL SIM LAYOUT ── */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (max-width: 760px) { .sim-grid { grid-template-columns: 1fr; } }
+    .sim-left {
+      padding: 2rem;
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    @media (max-width: 760px) {
+      .sim-left { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    .sim-right {
+      padding: 1.75rem;
+      background: var(--surface);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1rem;
+    }
+
+    /* ── EQUATION HERO ── */
+    .eq-hero {
+      text-align: center;
+      font-family: 'DM Serif Display', serif;
+      font-style: italic;
+      font-size: 2.6rem; color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    /* ── SLIDERS ── */
+    .slider-block { display: flex; flex-direction: column; gap: 1rem; }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 28px 64px 1fr 28px;
+      align-items: center; gap: 10px;
+    }
+    .slider-sym {
+      font-family: 'DM Serif Display', serif;
+      font-style: italic; font-size: 1.15rem;
+      color: var(--text); text-align: center;
+    }
+    .slider-readout {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      padding: 5px 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem; font-weight: 500;
+      color: var(--text); text-align: center; min-width: 0;
+    }
+    .slider-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .slider-ticks {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--text3);
+      font-family: 'DM Mono', monospace; padding: 0 1px;
+    }
+    .slider-unit { font-size: 0.8rem; font-weight: 500; color: var(--text2); text-align: right; }
+
+    input[type=range] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 5px; border-radius: 99px;
+      outline: none; cursor: pointer;
+      border: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 17px; height: 17px; border-radius: 50%;
+      background: var(--text);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.14);
+      cursor: pointer;
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 17px; height: 17px; border-radius: 50%;
+      background: var(--text); border: 2px solid var(--bg); cursor: pointer;
+    }
+
+    /* ── RESULT BOX ── */
+    .result-box {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+    }
+    .result-eq {
+      display: flex; align-items: center;
+      justify-content: center; gap: 9px; flex-wrap: wrap;
+    }
+    .result-sym {
+      font-family: 'DM Serif Display', serif;
+      font-style: italic; font-size: 1.4rem; color: var(--text);
+    }
+    .result-op { font-size: 1.1rem; color: var(--text3); }
+    .result-frac { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .result-frac-line { width: 100%; height: 1px; background: var(--border2); }
+    .result-frac span { font-family: 'DM Mono', monospace; font-size: 0.82rem; color: var(--text2); }
+    .result-answer {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.5rem; font-weight: 500;
+    }
+
+    /* ── STATS ROW ── */
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-pill {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .stat-pill-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); font-weight: 500; }
+    .stat-pill-val { font-family: 'DM Mono', monospace; font-size: 0.95rem; font-weight: 500; }
+    .c-blue   { color: var(--blue); }
+    .c-green  { color: var(--green); }
+    .c-amber  { color: var(--amber); }
+    .c-red    { color: var(--red); }
+    .c-purple { color: var(--purple); }
+    .c-cyan   { color: var(--cyan); }
+
+    /* ── DECIMAL CONTROLS ── */
+    .dp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dp-label { font-size: 11px; color: var(--text2); }
+    .dp-btns { display: flex; gap: 4px; }
+    .dp-btn {
+      width: 32px; height: 28px; border-radius: 7px;
+      border: 1px solid var(--border2); background: transparent;
+      color: var(--text2); font-size: 11px;
+      font-family: 'DM Mono', monospace; cursor: pointer;
+      transition: all 0.12s;
+    }
+    .dp-btn:hover { background: var(--surface2); color: var(--text); }
+    .dp-btn.active { background: var(--blue-dim); border-color: rgba(79,142,247,0.4); color: var(--blue); }
+
+    /* ── INFO GRID ── */
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 1rem; }
+    .info-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.4rem;
+      transition: border-color 0.2s;
+    }
+    .info-card:hover { border-color: var(--border2); }
+    .info-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; margin-bottom: 0.85rem;
+    }
+    .info-icon.blue   { background: var(--blue-dim);   }
+    .info-icon.green  { background: var(--green-dim);  }
+    .info-icon.amber  { background: var(--amber-dim);  }
+    .info-icon.red    { background: var(--red-dim);    }
+    .info-icon.purple { background: var(--purple-dim); }
+    .info-icon.cyan   { background: var(--cyan-dim);   }
+    .info-card h3 { font-size: 0.88rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--text); }
+    .info-card p  { font-size: 0.8rem; color: var(--text2); line-height: 1.6; }
+    .formula-chip {
+      display: inline-block; margin-top: 0.5rem;
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 6px; padding: 2px 8px;
+      font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--text);
+    }
+
+    /* ── RESISTOR TABLE ── */
+    .r-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .r-table th {
+      text-align: left; padding: 7px 10px;
+      color: var(--text3); font-weight: 500; font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+    }
+    .r-table td {
+      padding: 8px 10px; border-bottom: 1px solid var(--border);
+      font-family: 'DM Mono', monospace; color: var(--text2);
+    }
+    .r-table td:first-child { color: var(--text); }
+    .r-table tr:last-child td { border-bottom: none; }
+
+    /* ── CHART CANVAS ── */
+    .chart-wrap { position: relative; width: 100%; }
+    canvas.chart-canvas {
+      width: 100%; display: block;
+      border-radius: var(--radius-sm);
+    }
+
+    /* ── INPUT ROW ── */
+    .input-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .input-row label { font-size: 0.82rem; color: var(--text2); white-space: nowrap; }
+    .num-input {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); padding: 6px 10px;
+      font-family: 'DM Mono', monospace; font-size: 0.85rem;
+      color: var(--text); width: 80px; outline: none;
+      transition: border-color 0.15s;
+    }
+    .num-input:focus { border-color: rgba(79,142,247,0.5); }
+    .add-btn {
+      padding: 7px 14px; border-radius: var(--radius-sm);
+      background: var(--blue-dim); border: 1px solid rgba(79,142,247,0.3);
+      color: var(--blue); font-size: 0.82rem; font-weight: 500;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .add-btn:hover { background: rgba(79,142,247,0.25); }
+    .rm-btn {
+      padding: 4px 9px; border-radius: 6px;
+      background: var(--red-dim); border: 1px solid rgba(248,113,113,0.2);
+      color: var(--red); font-size: 11px; cursor: pointer;
+    }
+
+    /* ── CAP CHARGE CHART ── */
+    .charge-bar-wrap {
+      width: 100%; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      height: 28px; overflow: hidden; position: relative;
+    }
+    .charge-bar {
+      height: 100%; border-radius: var(--radius-sm);
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      transition: width 0.1s;
+    }
+    .charge-bar-label {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500;
+      color: var(--text); pointer-events: none;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative; z-index: 10;
+      text-align: center; padding: 1.75rem 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text3);
+    }
+    footer span { color: var(--text2); }
+
+    /* ── SVG CIRCUIT COMMON ── */
+    .circuit-svg-wrap { width: 100%; max-width: 360px; }
+    .circuit-svg-wrap svg { width: 100%; height: auto; display: block; }
+    .circuit-legend {
+      display: flex; gap: 14px; font-size: 11px; color: var(--text2);
+      align-items: center; justify-content: center; flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+    .legend-line { width: 18px; height: 2px; background: rgba(255,255,255,0.4); border-radius: 99px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 480px) {
+      .slider-row { grid-template-columns: 22px 54px 1fr 22px; gap: 7px; }
+      .eq-hero { font-size: 2rem; }
+      .stats-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">
+    ⚡ Interactive Physics
+  </div>
+  <h1>Circuit <em>Simulator</em></h1>
+  <p class="subtitle">Six interactive modules covering Ohm's Law, resistor networks, capacitors, and power — all in one place.</p>
+</header>
+
+<!-- ═══ TAB NAVIGATION ═══ -->
+<div class="tab-nav-wrap">
+  <nav class="tab-nav" role="tablist" aria-label="Simulator modules">
+    <!-- data-module must match a <section id="mod-..."> -->
+    <button class="tab-btn active" data-module="ohms"     role="tab"><span class="tab-icon">⚡</span> Ohm's Law</button>
+    <button class="tab-btn"        data-module="series"   role="tab"><span class="tab-icon">〰〰</span> Series R</button>
+    <button class="tab-btn"        data-module="parallel" role="tab"><span class="tab-icon">⫾</span> Parallel R</button>
+    <button class="tab-btn"        data-module="cap"      role="tab"><span class="tab-icon">⊣⊢</span> Capacitor</button>
+    <button class="tab-btn"        data-module="power"    role="tab"><span class="tab-icon">🔥</span> Power</button>
+  </nav>
+</div>
+
+<main>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODULE 1 — OHM'S LAW  (V = IR)
+  ══════════════════════════════════════════════════════ -->
+  <section id="mod-ohms" class="module-panel active" role="tabpanel">
+
+    <div class="card">
+      <div class="sim-grid">
+
+        <!-- Controls -->
+        <div class="sim-left">
+          <div class="eq-hero">V = I · R</div>
+
+          <div class="slider-block">
+            <div class="slider-row">
+              <span class="slider-sym">V</span>
+              <span class="slider-readout" id="ohm-v-out">12.0</span>
+              <div class="slider-wrap">
+                <input type="range" id="ohm-v" min="0" max="24" step="0.5" value="12" data-color="#4f8ef7" data-min="0" data-max="24" />
+                <div class="slider-ticks"><span>0</span><span>12</span><span>24 V</span></div>
+              </div>
+              <span class="slider-unit">V</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-sym">R</span>
+              <span class="slider-readout" id="ohm-r-out">6.0</span>
+              <div class="slider-wrap">
+                <input type="range" id="ohm-r" min="1" max="20" step="0.5" value="6" data-color="#34d399" data-min="1" data-max="20" />
+                <div class="slider-ticks"><span>1</span><span>10</span><span>20 Ω</span></div>
+              </div>
+              <span class="slider-unit">Ω</span>
+            </div>
+          </div>
+
+          <div class="result-box">
+            <div class="result-eq">
+              <span class="result-sym">I</span>
+              <span class="result-op">=</span>
+              <div class="result-frac">
+                <span id="ohm-fv">12.00 V</span>
+                <div class="result-frac-line"></div>
+                <span id="ohm-fr">6.00 Ω</span>
+              </div>
+              <span class="result-op">=</span>
+              <span class="result-answer c-green" id="ohm-i">2.00 A</span>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-pill">
+              <span class="stat-pill-label">Power P = VI</span>
+              <span class="stat-pill-val c-amber" id="ohm-p">24.00 W</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-pill-label">Energy / min</span>
+              <span class="stat-pill-val c-red" id="ohm-e">1440.00 J</span>
+            </div>
+          </div>
+
+          <div class="dp-row">
+            <span class="dp-label">Decimal places</span>
+            <div class="dp-btns" data-group="ohm">
+              <button class="dp-btn" data-dp="0">0</button>
+              <button class="dp-btn" data-dp="1">1</button>
+              <button class="dp-btn active" data-dp="2">2</button>
+              <button class="dp-btn" data-dp="3">3</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG Circuit -->
+        <div class="sim-right">
+          <div class="circuit-svg-wrap">
+            <svg id="ohm-svg" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0 2 L9 5 L0 8Z" fill="rgba(255,255,255,0.35)"/>
+                </marker>
+              </defs>
+              <!-- Wires -->
+              <line x1="70" y1="90" x2="290" y2="90"   stroke="rgba(255,255,255,0.5)" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="290" y1="90" x2="290" y2="360" stroke="rgba(255,255,255,0.5)" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="70" y1="360" x2="290" y2="360" stroke="rgba(255,255,255,0.5)" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="70" y1="90"  x2="70" y2="165"  stroke="rgba(255,255,255,0.5)" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="70" y1="285" x2="70" y2="360"  stroke="rgba(255,255,255,0.5)" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Arrow -->
+              <line x1="150" y1="90" x2="210" y2="90" stroke="rgba(255,255,255,0.2)" stroke-width="2" marker-end="url(#arr)"/>
+              <!-- Battery -->
+              <rect x="48" y="165" width="44" height="120" rx="8" fill="#0d1117" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+              <rect x="57" y="155" width="26" height="12" rx="4" fill="rgba(255,255,255,0.2)"/>
+              <text x="70" y="208" text-anchor="middle" font-size="22" font-weight="700" fill="#f87171" font-family="Outfit">+</text>
+              <text x="70" y="262" text-anchor="middle" font-size="26" fill="rgba(255,255,255,0.35)" font-family="Outfit">−</text>
+              <text id="ohm-lv" x="70" y="300" text-anchor="middle" font-size="10" font-family="DM Mono,monospace" fill="#4f8ef7">12.00 V</text>
+              <!-- Resistor -->
+              <rect x="106" y="62" width="148" height="56" rx="10" fill="#0d1117" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+              <polyline points="116,90 126,72 136,108 146,72 156,108 166,72 176,108 186,72 196,90 240,90" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text id="ohm-lr" x="180" y="133" text-anchor="middle" font-size="10" font-family="DM Mono,monospace" fill="#34d399">R = 6.00 Ω</text>
+              <!-- Labels -->
+              <text id="ohm-li" x="180" y="388" text-anchor="middle" font-size="11" font-family="DM Mono,monospace" fill="#34d399">I = 2.00 A</text>
+              <!-- Electrons -->
+              <g id="ohm-electrons"></g>
+            </svg>
+          </div>
+          <div class="circuit-legend">
+            <div class="legend-item"><div class="legend-dot"></div><span>Electrons</span></div>
+            <div class="legend-item"><div class="legend-line"></div><span>Wire</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info cards -->
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-icon blue">⚡</div>
+        <h3>Voltage (V)</h3>
+        <p>Electric potential difference — the "pressure" driving charge through a conductor.</p>
+        <span class="formula-chip">V = I × R</span>
+      </div>
+      <div class="info-card">
+        <div class="info-icon green">→</div>
+        <h3>Current (I)</h3>
+        <p>Rate of electric charge flow. More voltage = more current; more resistance = less.</p>
+        <span class="formula-chip">I = V / R</span>
+      </div>
+      <div class="info-card">
+        <div class="info-icon amber">〰</div>
+        <h3>Resistance (R)</h3>
+        <p>Opposition to current flow. Depends on material, length, and cross-section.</p>
+        <span class="formula-chip">R = V / I</span>
+      </div>
+    </div>
+
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       MODULE 2 — SERIES RESISTORS
+  ══════════════════════════════════════════════════════ -->
+  <section id="mod-series" class="module-panel" role="tabpanel">
+
+    <div class="card">
+      <div class="card-body">
+        <p class="card-title">Series Resistors</p>
+        <p class="card-desc">In series, resistances add directly: R<sub>total</sub> = R₁ + R₂ + R₃ + … The same current flows through each resistor.</p>
+
+        <!-- Add resistor row -->
+        <div class="input-row" style="margin-bottom:1rem;">
+          <label>Add resistor:</label>
+          <input type="number" class="num-input" id="ser-new-r" value="10" min="0.1" step="0.1" />
+          <span style="font-size:0.8rem;color:var(--text2)">Ω</span>
+          <button class="add-btn" id="ser-add-btn">+ Add</button>
+          <label style="margin-left:auto">Voltage:</label>
+          <input type="number" class="num-input" id="ser-voltage" value="12" min="0" step="0.5" />
+          <span style="font-size:0.8rem;color:var(--text2)">V</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;" class="ser-layout">
+          <!-- Table -->
+          <div>
+            <table class="r-table">
+              <thead><tr><th>Resistor</th><th>Ω</th><th>Voltage drop</th><th>% total</th><th></th></tr></thead>
+              <tbody id="ser-tbody"></tbody>
+            </table>
+          </div>
+          <!-- Results -->
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="stat-pill"><span class="stat-pill-label">Total Resistance</span><span class="stat-pill-val c-blue" id="ser-rt">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">Total Current (I = V/R)</span><span class="stat-pill-val c-green" id="ser-it">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">Source Voltage</span><span class="stat-pill-val c-amber" id="ser-vt">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">Total Power</span><span class="stat-pill-val c-red" id="ser-pt">—</span></div>
+            <!-- Bar chart of voltage drops -->
+            <div style="margin-top:4px">
+              <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Voltage distribution</div>
+              <div id="ser-bars" style="display:flex;flex-direction:column;gap:4px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-icon blue">⊕</div>
+        <h3>Same current</h3>
+        <p>Every resistor carries the identical current. I = V<sub>total</sub> / R<sub>total</sub>.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon amber">📊</div>
+        <h3>Voltage divider</h3>
+        <p>Each resistor drops a fraction of total voltage proportional to its resistance.</p>
+        <span class="formula-chip">V_n = I × R_n</span>
+      </div>
+      <div class="info-card">
+        <div class="info-icon green">∑</div>
+        <h3>Total resistance</h3>
+        <p>Simply add all resistances. Adding more always increases total resistance.</p>
+        <span class="formula-chip">Rₜ = R₁+R₂+…</span>
+      </div>
+    </div>
+
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       MODULE 3 — PARALLEL RESISTORS
+  ══════════════════════════════════════════════════════ -->
+  <section id="mod-parallel" class="module-panel" role="tabpanel">
+
+    <div class="card">
+      <div class="card-body">
+        <p class="card-title">Parallel Resistors</p>
+        <p class="card-desc">In parallel, 1/R<sub>total</sub> = 1/R₁ + 1/R₂ + … The same voltage appears across each resistor; currents split.</p>
+
+        <div class="input-row" style="margin-bottom:1rem;">
+          <label>Add resistor:</label>
+          <input type="number" class="num-input" id="par-new-r" value="10" min="0.1" step="0.1" />
+          <span style="font-size:0.8rem;color:var(--text2)">Ω</span>
+          <button class="add-btn" id="par-add-btn">+ Add</button>
+          <label style="margin-left:auto">Voltage:</label>
+          <input type="number" class="num-input" id="par-voltage" value="12" min="0" step="0.5" />
+          <span style="font-size:0.8rem;color:var(--text2)">V</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div>
+            <table class="r-table">
+              <thead><tr><th>Resistor</th><th>Ω</th><th>Branch I</th><th>% current</th><th></th></tr></thead>
+              <tbody id="par-tbody"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="stat-pill"><span class="stat-pill-label">Total Resistance (equiv.)</span><span class="stat-pill-val c-blue" id="par-rt">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">Total Current</span><span class="stat-pill-val c-green" id="par-it">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">Voltage across each</span><span class="stat-pill-val c-amber" id="par-vt">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">Total Power</span><span class="stat-pill-val c-red" id="par-pt">—</span></div>
+            <div style="margin-top:4px">
+              <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Current distribution</div>
+              <div id="par-bars" style="display:flex;flex-direction:column;gap:4px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-icon blue">⊡</div>
+        <h3>Same voltage</h3>
+        <p>Every parallel branch sees the same voltage. Current splits proportionally to conductance (1/R).</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon green">⬇</div>
+        <h3>Lower total R</h3>
+        <p>Adding more resistors in parallel always decreases total resistance — more paths for current.</p>
+        <span class="formula-chip">1/Rₜ = 1/R₁+…</span>
+      </div>
+      <div class="info-card">
+        <div class="info-icon amber">⚡</div>
+        <h3>Home wiring</h3>
+        <p>Household appliances are wired in parallel so each gets full mains voltage independently.</p>
+      </div>
+    </div>
+
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       MODULE 4 — CAPACITOR CHARGING
+  ══════════════════════════════════════════════════════ -->
+  <section id="mod-cap" class="module-panel" role="tabpanel">
+
+    <div class="card">
+      <div class="sim-grid">
+
+        <div class="sim-left">
+          <div class="eq-hero" style="font-size:1.8rem;">V(t) = V₀(1 − e<sup style="font-size:1rem">−t/τ</sup>)</div>
+
+          <div class="slider-block">
+            <div class="slider-row">
+              <span class="slider-sym">V₀</span>
+              <span class="slider-readout" id="cap-v-out">12.0</span>
+              <div class="slider-wrap">
+                <input type="range" id="cap-v" min="1" max="24" step="0.5" value="12" data-color="#4f8ef7" data-min="1" data-max="24"/>
+                <div class="slider-ticks"><span>1</span><span>12</span><span>24 V</span></div>
+              </div>
+              <span class="slider-unit">V</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-sym">R</span>
+              <span class="slider-readout" id="cap-r-out">1000</span>
+              <div class="slider-wrap">
+                <input type="range" id="cap-r" min="100" max="10000" step="100" value="1000" data-color="#34d399" data-min="100" data-max="10000"/>
+                <div class="slider-ticks"><span>100</span><span>5k</span><span>10kΩ</span></div>
+              </div>
+              <span class="slider-unit">Ω</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-sym">C</span>
+              <span class="slider-readout" id="cap-c-out">100</span>
+              <div class="slider-wrap">
+                <input type="range" id="cap-c" min="10" max="1000" step="10" value="100" data-color="#a78bfa" data-min="10" data-max="1000"/>
+                <div class="slider-ticks"><span>10</span><span>500</span><span>1000 μF</span></div>
+              </div>
+              <span class="slider-unit">μF</span>
+            </div>
+          </div>
+
+          <div class="result-box">
+            <div class="result-eq" style="flex-direction:column;align-items:flex-start;gap:6px;">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span style="font-size:.8rem;color:var(--text2)">Time constant τ = RC =</span>
+                <span class="result-answer c-purple" id="cap-tau">0.100 s</span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span style="font-size:.8rem;color:var(--text2)">5τ (≈ fully charged) =</span>
+                <span class="result-answer c-cyan" id="cap-5tau">0.500 s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live charge bar -->
+          <div>
+            <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Capacitor charge level</div>
+            <div class="charge-bar-wrap">
+              <div class="charge-bar" id="cap-bar" style="width:0%"></div>
+              <span class="charge-bar-label" id="cap-bar-label">0.00 V</span>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-pill"><span class="stat-pill-label">V at 1τ (63.2%)</span><span class="stat-pill-val c-blue" id="cap-v1t">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">V at 2τ (86.5%)</span><span class="stat-pill-val c-green" id="cap-v2t">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">V at 3τ (95.0%)</span><span class="stat-pill-val c-amber" id="cap-v3t">—</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">V at 5τ (99.3%)</span><span class="stat-pill-val c-red" id="cap-v5t">—</span></div>
+          </div>
+
+          <!-- Animate button -->
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="add-btn" id="cap-animate-btn">▶ Animate charge</button>
+            <button class="add-btn" id="cap-reset-btn" style="background:var(--red-dim);border-color:rgba(248,113,113,0.3);color:var(--red);">↺ Reset</button>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="sim-right">
+          <div style="width:100%;padding:0.5rem 0;">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:8px;text-align:center;">Voltage across capacitor over time</div>
+            <div class="chart-wrap"><canvas id="cap-chart" class="chart-canvas" height="260"></canvas></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-icon purple">τ</div>
+        <h3>Time constant τ</h3>
+        <p>τ = R × C. After one τ the capacitor reaches ~63.2% of supply voltage. After 5τ it's considered fully charged (99.3%).</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon blue">⊣⊢</div>
+        <h3>Capacitance</h3>
+        <p>A capacitor stores electric charge on two conducting plates separated by an insulator. Larger C = more charge stored at same voltage.</p>
+        <span class="formula-chip">Q = C × V</span>
+      </div>
+      <div class="info-card">
+        <div class="info-icon cyan">⚡</div>
+        <h3>Energy stored</h3>
+        <p>Energy stored in a fully charged capacitor is ½CV². It is released quickly — used in flash circuits, defibrillators, etc.</p>
+        <span class="formula-chip">E = ½CV²</span>
+      </div>
+    </div>
+
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       MODULE 5 — POWER EQUATION
+  ══════════════════════════════════════════════════════ -->
+  <section id="mod-power" class="module-panel" role="tabpanel">
+
+    <div class="card">
+      <div class="sim-grid">
+
+        <div class="sim-left">
+          <div class="eq-hero">P = V · I</div>
+
+          <div class="slider-block">
+            <div class="slider-row">
+              <span class="slider-sym">V</span>
+              <span class="slider-readout" id="pw-v-out">12.0</span>
+              <div class="slider-wrap">
+                <input type="range" id="pw-v" min="0" max="240" step="1" value="12" data-color="#4f8ef7" data-min="0" data-max="240"/>
+                <div class="slider-ticks"><span>0</span><span>120</span><span>240 V</span></div>
+              </div>
+              <span class="slider-unit">V</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-sym">I</span>
+              <span class="slider-readout" id="pw-i-out">2.0</span>
+              <div class="slider-wrap">
+                <input type="range" id="pw-i" min="0" max="30" step="0.1" value="2" data-color="#34d399" data-min="0" data-max="30"/>
+                <div class="slider-ticks"><span>0</span><span>15</span><span>30 A</span></div>
+              </div>
+              <span class="slider-unit">A</span>
+            </div>
+          </div>
+
+          <div class="result-box">
+            <div class="result-eq">
+              <span class="result-sym">P</span>
+              <span class="result-op">=</span>
+              <span class="result-answer c-amber" id="pw-p">24.00 W</span>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-pill"><span class="stat-pill-label">Resistance (V/I)</span><span class="stat-pill-val c-blue" id="pw-r">6.00 Ω</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">P = I²R</span><span class="stat-pill-val c-purple" id="pw-pi2r">24.00 W</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">P = V²/R</span><span class="stat-pill-val c-cyan" id="pw-pv2r">24.00 W</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">kWh / day</span><span class="stat-pill-val c-green" id="pw-kwh">0.576 kWh</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">kWh / month</span><span class="stat-pill-val c-amber" id="pw-kwh-mo">17.28 kWh</span></div>
+            <div class="stat-pill"><span class="stat-pill-label">Cost / month (৳7/kWh)</span><span class="stat-pill-val c-red" id="pw-cost">৳121</span></div>
+          </div>
+
+          <div class="dp-row">
+            <span class="dp-label">Decimal places</span>
+            <div class="dp-btns" data-group="pw">
+              <button class="dp-btn" data-dp="0">0</button>
+              <button class="dp-btn" data-dp="1">1</button>
+              <button class="dp-btn active" data-dp="2">2</button>
+              <button class="dp-btn" data-dp="3">3</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Power triangle SVG -->
+        <div class="sim-right">
+          <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:280px">
+            <!-- Triangle -->
+            <polygon points="150,20 20,260 280,260" fill="rgba(245,158,11,0.06)" stroke="rgba(245,158,11,0.35)" stroke-width="1.5" stroke-linejoin="round"/>
+            <line x1="85" y1="185" x2="215" y2="185" stroke="rgba(245,158,11,0.35)" stroke-width="1.5"/>
+            <!-- P -->
+            <text x="150" y="165" text-anchor="middle" font-size="32" font-family="DM Serif Display,serif" font-style="italic" fill="#f59e0b">P</text>
+            <!-- V -->
+            <text x="80" y="248" text-anchor="middle" font-size="24" font-family="DM Serif Display,serif" font-style="italic" fill="#4f8ef7">V</text>
+            <!-- I -->
+            <text x="220" y="248" text-anchor="middle" font-size="24" font-family="DM Serif Display,serif" font-style="italic" fill="#34d399">I</text>
+            <!-- Live P label -->
+            <text id="pw-svg-p" x="150" y="290" text-anchor="middle" font-size="13" font-family="DM Mono,monospace" font-weight="500" fill="#f59e0b">P = 24.00 W</text>
+          </svg>
+
+          <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:260px;margin-top:0.5rem;">
+            <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;">Three power formulas</div>
+            <div class="formula-chip" style="font-size:0.82rem;">P = V × I</div>
+            <div class="formula-chip" style="font-size:0.82rem;">P = I² × R</div>
+            <div class="formula-chip" style="font-size:0.82rem;">P = V² / R</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-icon amber">🔥</div>
+        <h3>Electric power</h3>
+        <p>Power is the rate of energy transfer. One watt = one joule per second. Higher voltage or current means more power.</p>
+        <span class="formula-chip">P = V × I</span>
+      </div>
+      <div class="info-card">
+        <div class="info-icon red">🌡</div>
+        <h3>Joule heating</h3>
+        <p>Power dissipated as heat in a resistor is P = I²R. This is why wires get warm under heavy current loads.</p>
+        <span class="formula-chip">P = I² × R</span>
+      </div>
+      <div class="info-card">
+        <div class="info-icon green">💡</div>
+        <h3>Energy cost</h3>
+        <p>Electricity bills are based on kilowatt-hours (kWh). 1 kWh = a 1000 W device running for 1 hour.</p>
+        <span class="formula-chip">E = P × t</span>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer>
+  <p>Circuit Simulator · Built for education · <span>Ohm's Law · Kirchhoff's Laws · RC circuits</span></p>
+</footer>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     BASE ENGINE — tab switching + shared slider gradient helper
+     Do NOT edit unless changing core navigation behavior.
+════════════════════════════════════════════════════════════════ -->
+<script id="base-engine">
+(function() {
+  // ── Tab switching ──
+  const tabs = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.module-panel');
+
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
+      panels.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected','true');
+      document.getElementById('mod-' + btn.dataset.module).classList.add('active');
+    });
+  });
+
+  // ── Shared slider gradient helper ──
+  window.setSliderGradient = function(el, color) {
+    const min = parseFloat(el.dataset.min ?? el.min);
+    const max = parseFloat(el.dataset.max ?? el.max);
+    const val = parseFloat(el.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    el.style.background = `linear-gradient(to right,${color} ${pct}%,rgba(255,255,255,0.07) ${pct}%)`;
+  };
+
+  // ── Shared decimal-places button groups ──
+  // Each module manages its own dp state; this wires up the buttons.
+  window.bindDpGroup = function(groupEl, onChangeFn) {
+    groupEl.querySelectorAll('.dp-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        groupEl.querySelectorAll('.dp-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        onChangeFn(parseInt(btn.dataset.dp));
+      });
+    });
+  };
+})();
+</script>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MODULE SCRIPT: OHM'S LAW
+     To add a new module: copy this pattern, change IDs, add logic.
+════════════════════════════════════════════════════════════════ -->
+<script id="module-ohms">
+(function() {
+  let V = 12, R = 6, dp = 2;
+  let offset = 0;
+
+  const fmt = n => Number(n).toFixed(dp);
+
+  // Build electron path around the wire loop
+  const PATH = [];
+  for (let x = 70; x <= 290; x += 14) PATH.push([x, 90]);
+  for (let y = 104; y <= 360; y += 14) PATH.push([290, y]);
+  for (let x = 276; x >= 70; x -= 14) PATH.push([x, 360]);
+  for (let y = 346; y >= 286; y -= 14) PATH.push([70, y]);
+  for (let y = 272; y >= 164; y -= 14) PATH.push([70, y]); // thru battery
+  for (let y = 150; y >= 90; y -= 14) PATH.push([70, y]);
+  const PL = PATH.length;
+
+  const eGroup = document.getElementById('ohm-electrons');
+  const NUM_E = 9;
+  const circles = [];
+  for (let i = 0; i < NUM_E; i++) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('r','5'); c.setAttribute('fill','#4f8ef7');
+    eGroup.appendChild(c); circles.push(c);
+  }
+
+  function update() {
+    const I = R > 0 ? V / R : 0;
+    const P = V * I;
+
+    document.getElementById('ohm-v-out').textContent = fmt(V);
+    document.getElementById('ohm-r-out').textContent = fmt(R);
+    document.getElementById('ohm-fv').textContent    = fmt(V) + ' V';
+    document.getElementById('ohm-fr').textContent    = fmt(R) + ' Ω';
+    document.getElementById('ohm-i').textContent     = fmt(I) + ' A';
+    document.getElementById('ohm-p').textContent     = fmt(P) + ' W';
+    document.getElementById('ohm-e').textContent     = fmt(P * 60) + ' J';
+    document.getElementById('ohm-lv').textContent    = fmt(V) + ' V';
+    document.getElementById('ohm-lr').textContent    = 'R = ' + fmt(R) + ' Ω';
+    document.getElementById('ohm-li').textContent    = 'I = ' + fmt(I) + ' A';
+
+    setSliderGradient(document.getElementById('ohm-v'), '#4f8ef7');
+    setSliderGradient(document.getElementById('ohm-r'), '#34d399');
+  }
+
+  function animate() {
+    const I = R > 0 ? V / R : 0;
+    const speed = Math.min(Math.max(I * 0.3, 0.12), 3.2);
+    offset = (offset + speed) % PL;
+    const spacing = Math.floor(PL / NUM_E);
+    circles.forEach((c, i) => {
+      const idx = Math.floor((offset + i * spacing) % PL);
+      const [x, y] = PATH[idx];
+      c.setAttribute('cx', x); c.setAttribute('cy', y);
+      c.setAttribute('opacity', Math.max(Math.min(I / 2, 0.9), 0.12));
+    });
+    requestAnimationFrame(animate);
+  }
+
+  document.getElementById('ohm-v').addEventListener('input', function() { V = +this.value; update(); });
+  document.getElementById('ohm-r').addEventListener('input', function() { R = +this.value; update(); });
+
+  bindDpGroup(document.querySelector('.dp-btns[data-group="ohm"]'), d => { dp = d; update(); });
+
+  // Init slider gradients
+  setSliderGradient(document.getElementById('ohm-v'), '#4f8ef7');
+  setSliderGradient(document.getElementById('ohm-r'), '#34d399');
+
+  update();
+  animate();
+})();
+</script>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MODULE SCRIPT: SERIES RESISTORS
+════════════════════════════════════════════════════════════════ -->
+<script id="module-series">
+(function() {
+  let resistors = [10, 20, 30];
+  const COLORS = ['#4f8ef7','#34d399','#f59e0b','#f87171','#a78bfa','#22d3ee'];
+
+  function getVoltage() { return parseFloat(document.getElementById('ser-voltage').value) || 12; }
+
+  function render() {
+    const V = getVoltage();
+    const Rt = resistors.reduce((a,r) => a + r, 0);
+    const I  = Rt > 0 ? V / Rt : 0;
+    const P  = V * I;
+
+    document.getElementById('ser-rt').textContent = Rt.toFixed(2) + ' Ω';
+    document.getElementById('ser-it').textContent = I.toFixed(3) + ' A';
+    document.getElementById('ser-vt').textContent = V.toFixed(2) + ' V';
+    document.getElementById('ser-pt').textContent = P.toFixed(2) + ' W';
+
+    const tbody = document.getElementById('ser-tbody');
+    tbody.innerHTML = '';
+    const barsEl = document.getElementById('ser-bars');
+    barsEl.innerHTML = '';
+
+    resistors.forEach((r, i) => {
+      const Vn  = I * r;
+      const pct = Rt > 0 ? (r / Rt * 100) : 0;
+      const color = COLORS[i % COLORS.length];
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>R${i+1}</td><td>${r.toFixed(1)}</td>
+        <td style="color:${color}">${Vn.toFixed(2)} V</td>
+        <td>${pct.toFixed(1)}%</td>
+        <td><button class="rm-btn" data-idx="${i}">✕</button></td>`;
+      tbody.appendChild(tr);
+
+      // Bar
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;align-items:center;gap:6px;';
+      bar.innerHTML = `<span style="font-size:10px;color:var(--text3);width:22px;text-align:right">R${i+1}</span>
+        <div style="flex:1;height:14px;background:var(--surface2);border-radius:99px;overflow:hidden">
+          <div style="width:${pct}%;height:100%;background:${color};border-radius:99px;transition:width .3s"></div>
+        </div>
+        <span style="font-size:10px;font-family:'DM Mono',monospace;min-width:36px;color:${color}">${Vn.toFixed(1)}V</span>`;
+      barsEl.appendChild(bar);
+    });
+
+    tbody.querySelectorAll('.rm-btn').forEach(btn => {
+      btn.addEventListener('click', () => { resistors.splice(+btn.dataset.idx, 1); render(); });
+    });
+  }
+
+  document.getElementById('ser-add-btn').addEventListener('click', () => {
+    const v = parseFloat(document.getElementById('ser-new-r').value);
+    if (v > 0 && resistors.length < 6) { resistors.push(v); render(); }
+  });
+  document.getElementById('ser-voltage').addEventListener('input', render);
+
+  render();
+})();
+</script>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MODULE SCRIPT: PARALLEL RESISTORS
+════════════════════════════════════════════════════════════════ -->
+<script id="module-parallel">
+(function() {
+  let resistors = [10, 20, 30];
+  const COLORS = ['#4f8ef7','#34d399','#f59e0b','#f87171','#a78bfa','#22d3ee'];
+
+  function getVoltage() { return parseFloat(document.getElementById('par-voltage').value) || 12; }
+
+  function render() {
+    const V  = getVoltage();
+    const Gt = resistors.reduce((a, r) => a + 1/r, 0); // total conductance
+    const Rt = Gt > 0 ? 1 / Gt : Infinity;
+    const It = V * Gt;
+    const P  = V * It;
+
+    document.getElementById('par-rt').textContent = isFinite(Rt) ? Rt.toFixed(3) + ' Ω' : '—';
+    document.getElementById('par-it').textContent = It.toFixed(3) + ' A';
+    document.getElementById('par-vt').textContent = V.toFixed(2) + ' V';
+    document.getElementById('par-pt').textContent = P.toFixed(2) + ' W';
+
+    const tbody = document.getElementById('par-tbody');
+    tbody.innerHTML = '';
+    const barsEl = document.getElementById('par-bars');
+    barsEl.innerHTML = '';
+
+    resistors.forEach((r, i) => {
+      const In  = V / r;
+      const pct = It > 0 ? (In / It * 100) : 0;
+      const color = COLORS[i % COLORS.length];
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>R${i+1}</td><td>${r.toFixed(1)}</td>
+        <td style="color:${color}">${In.toFixed(3)} A</td>
+        <td>${pct.toFixed(1)}%</td>
+        <td><button class="rm-btn" data-idx="${i}">✕</button></td>`;
+      tbody.appendChild(tr);
+
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;align-items:center;gap:6px;';
+      bar.innerHTML = `<span style="font-size:10px;color:var(--text3);width:22px;text-align:right">R${i+1}</span>
+        <div style="flex:1;height:14px;background:var(--surface2);border-radius:99px;overflow:hidden">
+          <div style="width:${pct}%;height:100%;background:${color};border-radius:99px;transition:width .3s"></div>
+        </div>
+        <span style="font-size:10px;font-family:'DM Mono',monospace;min-width:42px;color:${color}">${In.toFixed(2)}A</span>`;
+      barsEl.appendChild(bar);
+    });
+
+    tbody.querySelectorAll('.rm-btn').forEach(btn => {
+      btn.addEventListener('click', () => { resistors.splice(+btn.dataset.idx, 1); render(); });
+    });
+  }
+
+  document.getElementById('par-add-btn').addEventListener('click', () => {
+    const v = parseFloat(document.getElementById('par-new-r').value);
+    if (v > 0 && resistors.length < 6) { resistors.push(v); render(); }
+  });
+  document.getElementById('par-voltage').addEventListener('input', render);
+
+  render();
+})();
+</script>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MODULE SCRIPT: CAPACITOR CHARGING
+════════════════════════════════════════════════════════════════ -->
+<script id="module-capacitor">
+(function() {
+  let V0 = 12, R = 1000, C_uF = 100;
+  let animating = false, animT = 0, animRaf;
+
+  function tau()  { return R * (C_uF * 1e-6); }
+  function fmt(n, d=3) { return Number(n).toFixed(d); }
+
+  function update() {
+    const τ = tau();
+    document.getElementById('cap-v-out').textContent  = fmt(V0, 1);
+    document.getElementById('cap-r-out').textContent  = R;
+    document.getElementById('cap-c-out').textContent  = C_uF;
+    document.getElementById('cap-tau').textContent    = fmt(τ, 4) + ' s';
+    document.getElementById('cap-5tau').textContent   = fmt(τ*5, 4) + ' s';
+    document.getElementById('cap-v1t').textContent   = fmt(V0*(1-Math.exp(-1)), 2) + ' V';
+    document.getElementById('cap-v2t').textContent   = fmt(V0*(1-Math.exp(-2)), 2) + ' V';
+    document.getElementById('cap-v3t').textContent   = fmt(V0*(1-Math.exp(-3)), 2) + ' V';
+    document.getElementById('cap-v5t').textContent   = fmt(V0*(1-Math.exp(-5)), 2) + ' V';
+
+    setSliderGradient(document.getElementById('cap-v'), '#4f8ef7');
+    setSliderGradient(document.getElementById('cap-r'), '#34d399');
+    setSliderGradient(document.getElementById('cap-c'), '#a78bfa');
+
+    drawChart();
+  }
+
+  function setBarLevel(tNorm) {
+    // tNorm = t/τ
+    const pct = (1 - Math.exp(-tNorm)) * 100;
+    const Vc  = V0 * (1 - Math.exp(-tNorm));
+    document.getElementById('cap-bar').style.width = Math.min(pct, 100) + '%';
+    document.getElementById('cap-bar-label').textContent = fmt(Vc, 2) + ' V';
+  }
+
+  // Canvas chart
+  function drawChart(highlightT) {
+    const canvas = document.getElementById('cap-chart');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.offsetWidth || 320;
+    const H = 240;
+    canvas.width = W; canvas.height = H;
+
+    const τ = tau();
+    const tMax = τ * 6;
+    const pts = 200;
+
+    ctx.clearRect(0,0,W,H);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    for (let i=0;i<=5;i++) {
+      const y = H * 0.9 - (H*0.8) * i/5;
+      ctx.beginPath(); ctx.moveTo(30,y); ctx.lineTo(W-10,y); ctx.stroke();
+    }
+    for (let i=0;i<=6;i++) {
+      const x = 30 + (W-40)*i/6;
+      ctx.beginPath(); ctx.moveTo(x,10); ctx.lineTo(x,H*0.9+4); ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(30,10); ctx.lineTo(30,H*0.9); ctx.lineTo(W-10,H*0.9); ctx.stroke();
+
+    // Curve
+    ctx.strokeStyle = '#4f8ef7';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#4f8ef7';
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    for (let i=0;i<=pts;i++) {
+      const t = tMax * i / pts;
+      const Vc = V0 * (1 - Math.exp(-t/τ));
+      const x = 30 + (W-40) * (t/tMax);
+      const y = H*0.9 - (H*0.8) * (Vc/V0);
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // τ line
+    const txPos = 30 + (W-40) * (1/6);
+    ctx.strokeStyle = 'rgba(167,139,250,0.5)';
+    ctx.setLineDash([4,4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(txPos,10); ctx.lineTo(txPos,H*0.9); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Labels
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '10px DM Mono,monospace';
+    ctx.fillText('τ', txPos-3, 18);
+    ctx.fillText('V₀', 33, 22);
+    ctx.fillText('0', 18, H*0.9+4);
+
+    // Animate dot
+    if (highlightT !== undefined) {
+      const Vc = V0 * (1 - Math.exp(-highlightT/τ));
+      const x = 30 + (W-40) * Math.min(highlightT/tMax, 1);
+      const y = H*0.9 - (H*0.8) * (Vc/V0);
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI*2);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fill();
+    }
+  }
+
+  // Animate charging
+  document.getElementById('cap-animate-btn').addEventListener('click', () => {
+    if (animating) return;
+    animating = true; animT = 0;
+    const τ = tau();
+    const duration = τ * 5;
+    const startTime = performance.now();
+
+    function step(now) {
+      animT = (now - startTime) / 1000; // seconds
+      setBarLevel(animT / τ);
+      drawChart(animT);
+      if (animT < duration) {
+        animRaf = requestAnimationFrame(step);
+      } else {
+        animating = false;
+        setBarLevel(6); // ~99.75%
+        drawChart();
+      }
+    }
+    requestAnimationFrame(step);
+  });
+
+  document.getElementById('cap-reset-btn').addEventListener('click', () => {
+    cancelAnimationFrame(animRaf);
+    animating = false; animT = 0;
+    setBarLevel(0);
+    drawChart();
+  });
+
+  document.getElementById('cap-v').addEventListener('input', function() { V0 = +this.value; update(); });
+  document.getElementById('cap-r').addEventListener('input', function() { R  = +this.value; update(); });
+  document.getElementById('cap-c').addEventListener('input', function() { C_uF = +this.value; update(); });
+
+  update();
+  setBarLevel(0);
+})();
+</script>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MODULE SCRIPT: POWER EQUATION
+════════════════════════════════════════════════════════════════ -->
+<script id="module-power">
+(function() {
+  let V = 12, I = 2, dp = 2;
+  const fmt = n => Number(n).toFixed(dp);
+
+  function update() {
+    const R   = I > 0 ? V / I : Infinity;
+    const P   = V * I;
+    const Pi2r = isFinite(R) ? I*I*R : 0;
+    const Pv2r = isFinite(R) ? V*V/R : 0;
+    const kwhDay = P / 1000 * 24;
+    const kwhMo  = kwhDay * 30;
+    const cost   = kwhMo * 7; // ৳7 per kWh (Bangladesh avg)
+
+    document.getElementById('pw-v-out').textContent  = fmt(V);
+    document.getElementById('pw-i-out').textContent  = fmt(I);
+    document.getElementById('pw-p').textContent      = fmt(P) + ' W';
+    document.getElementById('pw-r').textContent      = isFinite(R) ? fmt(R) + ' Ω' : '∞ Ω';
+    document.getElementById('pw-pi2r').textContent   = fmt(Pi2r) + ' W';
+    document.getElementById('pw-pv2r').textContent   = isFinite(R) ? fmt(Pv2r) + ' W' : '— W';
+    document.getElementById('pw-kwh').textContent    = kwhDay.toFixed(3) + ' kWh';
+    document.getElementById('pw-kwh-mo').textContent = kwhMo.toFixed(2) + ' kWh';
+    document.getElementById('pw-cost').textContent   = '৳' + Math.round(cost);
+    document.getElementById('pw-svg-p').textContent  = 'P = ' + fmt(P) + ' W';
+
+    setSliderGradient(document.getElementById('pw-v'), '#4f8ef7');
+    setSliderGradient(document.getElementById('pw-i'), '#34d399');
+  }
+
+  document.getElementById('pw-v').addEventListener('input', function() { V = +this.value; update(); });
+  document.getElementById('pw-i').addEventListener('input', function() { I = +this.value; update(); });
+
+  bindDpGroup(document.querySelector('.dp-btns[data-group="pw"]'), d => { dp = d; update(); });
+
+  setSliderGradient(document.getElementById('pw-v'), '#4f8ef7');
+  setSliderGradient(document.getElementById('pw-i'), '#34d399');
+  update();
+})();
+</script>
+
+</body>
+</html>
